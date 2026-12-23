@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doodle a day</title>
+<meta name="claude:search" content="A daily drawing prompt for a sketchbook or journal: it suggests one cute, simple subject a day (little animals, food, cosy places) and opens searches for real pencil sketches and doodles by people to copy from. Add the sketch you picked to draw from it full screen with a timer, then add a photo of your page to fill a four-week grid. Like a daily sketch challenge or a drawing habit tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#dfdcd5,#1e1d20);--ink:light-dark(#1f1e22,#f2f0eb);--soft:light-dark(#5c5a60,#b9b6b0);
+  --accent:light-dark(#c9365f,#ff7d9f);--band:light-dark(#f2d4dc,#33222a);--cell:light-dark(#ebe9e4,#2a292d);
+  --paper:#f1f0ec;--line:#1c1b1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%}
+.band{padding-inline:max(5vw,16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+h1,h2,h3{font-family:Gaegu,"Comic Sans MS",cursive;font-weight:700;line-height:1.05;margin:0}
+header .wrap{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:22px 10px}
+h1{font-size:clamp(34px,5vw,46px)}
+.streak{margin:0;font-weight:800;color:var(--soft)}
+.streak b{color:var(--accent);font-size:20px}
+main .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,48px);align-items:start;padding-block:12px 40px}
+@media(max-width:760px){main .wrap{grid-template-columns:minmax(0,1fr)}}
+.paper{position:relative;background:var(--paper);color:var(--line);border-radius:6px;box-shadow:0 1px 0 rgb(0 0 0/.06),0 14px 30px -18px rgb(0 0 0/.45);aspect-ratio:1;max-height:74vh;margin-inline:auto;display:grid;place-items:center;overflow:hidden}
+.paper::after{content:'';position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.6;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .41 0 0 0 0 .4 0 0 0 .7 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.paper.drag{outline:3px dashed var(--accent);outline-offset:-12px}
+.paper img{width:100%;height:100%;object-fit:contain;background:#fff}
+.blank{text-align:center;padding:24px;display:grid;gap:14px;justify-items:center}
+.blank .subj{font:700 clamp(40px,7vw,64px)/1 Gaegu,cursive}
+.blank p{margin:0;color:#5c5a60;max-width:30ch}
+.blank .btn{color:var(--line);border-color:var(--line)}
+.pictools{position:absolute;right:10px;bottom:10px;z-index:1;display:flex;gap:8px}
+.pictools .btn{background:rgb(255 255 255/.9);color:var(--line);border-color:var(--line);min-height:40px;padding:6px 14px;font-size:15px}
+.side{display:grid;gap:18px;align-content:start}
+.kicker{margin:0;color:var(--accent);font-weight:800}
+#name{font-size:clamp(40px,5vw,56px)}
+.hint{margin:-8px 0 0;color:var(--soft)}
+.chips,.row{display:flex;flex-wrap:wrap;gap:8px}
+button,select{font:inherit;font-weight:800;color:var(--ink)}
+.btn,.chip,a.go{position:relative;min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:800}
+.chip{border-color:transparent;background:var(--cell);font-weight:700}
+.find .chip{background:var(--bg)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+a.go.main{background:var(--ink);color:var(--bg)}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-size:18px;min-height:54px;justify-content:center}
+.primary.done{background:transparent;color:var(--accent)}
+button:focus-visible,select:focus-visible,a:focus-visible,label.btn:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.find{display:grid;gap:12px;padding:16px;background:var(--cell);border-radius:14px}
+.find h3{font-size:26px}
+.find small{color:var(--soft);font-size:14px}
+label.btn input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.timer{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.timer label{font-weight:800}
+select{min-height:44px;font-size:16px;padding:0 10px;border-radius:10px;border:2px solid var(--ink);background:var(--bg)}
+.nudge{margin:0;color:var(--soft)}
+.nudge span{display:block;color:var(--ink);font-family:Gaegu,cursive;font-weight:700;font-size:24px;line-height:1.2}
+.after{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:-6px}
+.after[hidden]{display:none}
+.after span{color:var(--soft)}
+.log{background:var(--band);padding-block:clamp(28px,4vw,56px)}
+.loghead{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px 24px;margin-bottom:18px}
+.loghead h2{font-size:clamp(32px,4vw,42px)}
+.stats{display:flex;gap:24px;margin:0;flex-wrap:wrap}
+.stats span{color:var(--soft);font-weight:700}
+.stats b{display:block;font:700 40px/1 Gaegu,cursive;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1vw,10px)}
+.cell{aspect-ratio:1;border-radius:8px;background:var(--cell);border:2px solid transparent;padding:0;position:relative;overflow:hidden;cursor:default;display:grid;place-items:center}
+.cell.on{background:var(--paper);cursor:pointer;color:var(--line)}
+.cell.today{border-color:var(--accent)}
+.cell span{position:absolute;left:6px;top:3px;font-size:13px;font-weight:700;color:var(--soft);z-index:1}
+.cell.on span{color:#5c5a60}
+.cell img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cell em{font:700 clamp(13px,1.6vw,18px)/1 Gaegu,cursive;font-style:normal;padding:16px 4px 4px;text-align:center}
+.empty{margin:14px 0 0;color:var(--soft)}
+.more{padding-block:clamp(28px,4vw,48px)}
+.more h2{font-size:clamp(28px,3.6vw,38px);margin-bottom:12px}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.links a{display:block;padding:14px 16px;border-radius:12px;background:var(--cell);color:var(--ink);text-decoration:none}
+.links a b{display:block}
+.links a span{color:var(--soft);font-size:15px}
+.focus,.dlg{position:fixed;inset:0;z-index:10;background:var(--paper);color:var(--line);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}
+.focus[hidden],.dlg[hidden]{display:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.clock{font:700 40px/1 Gaegu,cursive}
+.stage{display:grid;place-items:center;min-height:0}
+.stage img{max-width:100%;max-height:100%;object-fit:contain}
+.stage .subj{font:700 64px/1 Gaegu,cursive;text-align:center}
+.focus .btn,.dlg .btn{color:var(--line);border-color:var(--line)}
+.focus .primary{color:#fff;border-color:#c9365f;background:#c9365f}
+.focus .primary.done{background:transparent;color:#c9365f}
+.bottom{display:grid;gap:10px;max-width:760px;width:100%;margin-inline:auto}
+.msg{margin:0;text-align:center;font-weight:700}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;min-height:0;align-items:center}
+.pair figure{margin:0;display:grid;gap:6px;justify-items:center;min-height:0}
+.pair img{max-height:62vh;object-fit:contain;background:#fff;border-radius:6px}
+.pair figcaption{font-weight:700;color:#5c5a60}
+.dlg h2{font-size:34px}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+  <h1>Doodle a day</h1>
+  <p class="streak" id="streak"></p>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <section>
+    <div class="paper" id="paper"></div>
+  </section>
+  <aside class="side">
+    <p class="kicker" id="kicker">Today's subject</p>
+    <h2 id="name">Wizard frog</h2>
+    <p class="hint" id="hint"></p>
+    <div class="chips" role="group" aria-label="Kind of subject">
+      <button class="chip" data-cat="any" id="cat-any">Anything</button>
+      <button class="chip" data-cat="critter" id="cat-critter">Critters</button>
+      <button class="chip" data-cat="food" id="cat-food">Food</button>
+      <button class="chip" data-cat="place" id="cat-place">Things &amp; places</button>
+      <button class="btn" id="again">Another subject</button>
+    </div>
+    <div class="find">
+      <h3>Find a real sketch to copy</h3>
+      <div class="chips" role="group" aria-label="Sketch style">
+        <button class="chip" data-style="pencil" id="st-pencil">Pencil sketch</button>
+        <button class="chip" data-style="doodle" id="st-doodle">Simple doodle</button>
+        <button class="chip" data-style="ink" id="st-ink">Ink line</button>
+      </div>
+      <div class="row" id="search"></div>
+      <small>Opens outside this page. Pick one you like, screenshot or save it, then add it here.</small>
+      <div class="row"><label class="btn" id="addLbl"><span id="addTxt">Add the sketch you picked</span><input type="file" accept="image/*" id="addRef"></label></div>
+    </div>
+    <div class="timer">
+      <label for="mins">Draw for</label>
+      <select id="mins"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="20">20 min</option></select>
+      <button class="btn" id="go">Start</button>
+    </div>
+    <button class="btn primary" id="done">I drew it</button>
+    <div class="after" id="after" hidden><label class="btn">Add a photo of your page<input type="file" accept="image/*" id="addMine"></label><span id="mineNote">It will show in your grid.</span></div>
+    <p class="nudge">Then write one line beside it:<span id="jp"></span></p>
+  </aside>
+</div></main>
+
+<section class="band log"><div class="wrap">
+  <div class="loghead">
+    <h2>Your last four weeks</h2>
+    <p class="stats"><span><b id="cur">0</b>day streak</span><span><b id="best">0</b>best streak</span><span><b id="total">0</b>doodles</span></p>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty">Each day you tap “I drew it”, that day lands here. Add a photo of your page and the grid fills with your own drawings. Saved in this browser only.</p>
+</div></section>
+
+<section class="band more"><div class="wrap">
+  <h2>More places to find sketches</h2>
+  <div class="links">
+    <a href="https://www.instagram.com/druceeart/" target="_blank" rel="noopener"><b>@druceeart</b><span>The artist behind your fluffy bunny reference (the handle in its watermark).</span></a>
+    <a href="https://www.pinterest.com/search/pins/?q=cute%20animal%20pencil%20sketch%20sketchbook" target="_blank" rel="noopener"><b>Pinterest: cute pencil sketches</b><span>The deepest pool. Save favourites to a board to draw from later.</span></a>
+    <a href="https://mymodernmet.com/cat-drawings-shouxin/" target="_blank" rel="noopener"><b>ShouXin's pencil cats</b><span>A few gentle pencil lines per cat, drawn straight into a sketchbook.</span></a>
+    <a href="https://www.tumblr.com/cuteeasythingstodraw" target="_blank" rel="noopener"><b>Cute easy things to draw</b><span>A Tumblr of simple doodles, many kawaii.</span></a>
+    <a href="https://www.artsydee.com/" target="_blank" rel="noopener"><b>Artsydee</b><span>Lists of easy cute animal and food doodles for journals.</span></a>
+    <a href="https://www.lemon8-app.com/discover/cute%20drawings%20ideas?region=us" target="_blank" rel="noopener"><b>Lemon8: cute drawing ideas</b><span>Sketchbook pages people share, often with step photos.</span></a>
+  </div>
+</div></section>
+
+<div class="focus" id="focus" hidden>
+  <div class="top"><span class="clock" id="clock">10:00</span><button class="btn" id="close">Close</button></div>
+  <div class="stage" id="stage"></div>
+  <div class="bottom">
+    <p class="msg" id="msg">Phone down between glances. Wobbly lines are part of the charm.</p>
+    <button class="btn primary" id="fdone">I drew it</button>
+  </div>
+</div>
+
+<div class="dlg" id="dlg" hidden role="dialog" aria-labelledby="dlgTitle">
+  <div class="top"><h2 id="dlgTitle"></h2><button class="btn" id="dlgClose">Close</button></div>
+  <div class="pair" id="pair"></div>
+  <div></div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'doodle-a-day:v1';
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = () => ymd(new Date());
+const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+const store = load();
+store.log = store.log || {};
+
+const SUBJECTS = {
+  critter: ['bunny loaf', 'sleepy cat', 'wizard frog', 'hamster with a seed', 'chubby little bird', 'penguin in a scarf', 'shiba inu', 'otter holding a shell',
+    'red panda', 'axolotl', 'baby duck', 'seal pup', 'hedgehog', 'bear with honey', 'fox curled up', 'fluffy sheep', 'corgi', 'mouse with cheese', 'whale',
+    'jellyfish', 'snail', 'bumblebee', 'owl', 'panda eating bamboo', 'capybara', 'koala', 'turtle', 'frog with an umbrella', 'cat in a box', 'bunny with a carrot',
+    'little dinosaur', 'ghost', 'mushroom character', 'chick', 'cat loaf', 'sleeping puppy', 'raccoon', 'squirrel with an acorn', 'goldfish', 'crab'],
+  food: ['onigiri', 'boba tea', 'dumplings', 'strawberry', 'toast', 'pudding', 'dango', 'cupcake', 'fried egg', 'mug of cocoa', 'ramen bowl', 'sushi',
+    'taiyaki', 'croissant', 'macarons', 'cherries', 'avocado', 'peach', 'slice of cake', 'donut', 'ice cream cone', 'mochi', 'bento box', 'stack of pancakes',
+    'melon soda', 'popsicle', 'cookie', 'bao bun', 'teapot', 'lemon'],
+  place: ['cottage', 'mushroom house', 'potted cactus', 'moon and stars', 'tiny island', 'rain cloud', 'houseplant', 'teacup', 'little tent', 'lighthouse',
+    'hot air balloon', 'cat in a window', 'candle', 'umbrella', 'snow globe', 'sailboat', 'sunflower', 'tulips in a jar', 'snowman', 'mittens', 'gingerbread man',
+    'little christmas tree', 'stack of books', 'cozy bed', 'rainbow'],
+};
+const ALL = Object.entries(SUBJECTS).flatMap(([c, l]) => l.map(s => [c, s]));
+const STYLE = { pencil: 'pencil sketch', doodle: 'simple doodle drawing', ink: 'ink line drawing' };
+const HINT = { critter: 'Look for one with a big round head and a tiny body.', food: 'Look for one with a little face. Food is easier than it looks.', place: 'Look for one that fits in a small box on the page.' };
+const PROMPTS = ['What made you smile today?', 'One thing you ate that was good.', 'Something you noticed on a walk.', 'Who would this little one be friends with?',
+  'Three words for today.', 'A sound you heard today.', 'What are you looking forward to?', 'Something small you did well.', 'What colour was today?',
+  'One thing you want to remember.', 'What would you name this doodle?', 'A tiny win from today.', 'Something cosy.', 'What did you do with your hands today?',
+  'Where would this doodle live?', 'One thing you are grateful for.', 'A thought you kept having.', 'What would make tomorrow nice?'];
+
+// Pictures stay in this browser (IndexedDB), shrunk first.
+const dbp = new Promise(res => {
+  try { const r = indexedDB.open('doodle-a-day', 1); r.onupgradeneeded = () => r.result.createObjectStore('pics'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }
+  catch { res(null); }
+});
+const mem = {};
+async function put(k, v) {
+  mem[k] = v;
+  const d = await dbp; if (!d) return;
+  await new Promise(r => { try { const t = d.transaction('pics', 'readwrite'); v == null ? t.objectStore('pics').delete(k) : t.objectStore('pics').put(v, k); t.oncomplete = t.onerror = r; } catch { r(); } });
+}
+async function get(k) {
+  if (k in mem) return mem[k];
+  const d = await dbp; if (!d) return null;
+  return new Promise(r => { try { const q = d.transaction('pics').objectStore('pics').get(k); q.onsuccess = () => r(mem[k] = q.result || null); q.onerror = () => r(null); } catch { r(null); } });
+}
+function shrink(file, max = 1100) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', .82));
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(); };
+    im.src = u;
+  });
+}
+
+let state = { date: '', cat: 'any', idx: 0, style: 'pencil', mins: '10', fresh: false };
+let timer = 0, end = 0, lock = null;
+
+const subject = () => ALL[state.idx % ALL.length];
+function pickIdx(seed) {
+  const pool = ALL.map((x, i) => i).filter(i => state.cat === 'any' || ALL[i][0] === state.cat);
+  return pool[seed % pool.length];
+}
+
+async function render() {
+  const t = today(), [cat, s] = subject(), e = encodeURIComponent(`cute ${s} ${STYLE[state.style]}`);
+  $('name').textContent = s[0].toUpperCase() + s.slice(1);
+  $('kicker').textContent = state.fresh ? 'Fresh subject' : "Today's subject";
+  $('hint').textContent = HINT[cat];
+  for (const c of document.querySelectorAll('[data-cat]')) c.setAttribute('aria-pressed', c.dataset.cat === state.cat);
+  for (const c of document.querySelectorAll('[data-style]')) c.setAttribute('aria-pressed', c.dataset.style === state.style);
+  $('search').innerHTML = [
+    ['Search Pinterest', `https://www.pinterest.com/search/pins/?q=${e}`, 'main'],
+    ['Google Images', `https://www.google.com/search?tbm=isch&q=${e}`, ''],
+    ['Lemon8', `https://www.lemon8-app.com/discover/${e}?region=us`, ''],
+  ].map(([l, u, c]) => `<a class="go ${c}" href="${u}" target="_blank" rel="noopener">${l}</a>`).join('');
+  const done = !!store.log[t];
+  for (const id of ['done', 'fdone']) { $(id).textContent = done ? 'Drawn today (tap to undo)' : 'I drew it'; $(id).classList.toggle('done', done); }
+  $('after').hidden = !done;
+  $('mins').value = state.mins;
+  $('jp').textContent = PROMPTS[hash(t) % PROMPTS.length];
+  try { localStorage.setItem(KEY + ':cur', JSON.stringify(state)); } catch {}
+  const ref = await get('ref:' + t);
+  $('addTxt').textContent = ref ? 'Use a different sketch' : 'Add the sketch you picked';
+  $('paper').innerHTML = ref
+    ? `<img src="${ref}" alt="The sketch you picked: ${esc(s)}"><div class="pictools"><button class="btn" id="rmRef">Remove</button></div>`
+    : `<div class="blank"><div class="subj">${esc(s)}</div><p>Find a sketch you like, then drop it here, paste it, or tap below.</p><label class="btn">Choose a picture<input type="file" accept="image/*" id="addRef2"></label></div>`;
+  $('rmRef')?.addEventListener('click', async () => { await put('ref:' + t, null); render(); });
+  $('addRef2')?.addEventListener('change', ev => addPic('ref', ev.target));
+  $('mineNote').textContent = (await get('mine:' + t)) ? 'Added. Tap to replace it.' : 'It will show in your grid.';
+  renderLog();
+}
+
+function streaks() {
+  const has = d => !!store.log[ymd(d)], d = new Date();
+  if (!has(d)) d.setDate(d.getDate() - 1);
+  let cur = 0;
+  while (has(d)) { cur++; d.setDate(d.getDate() - 1); }
+  const days = Object.keys(store.log).sort();
+  let best = 0, run = 0, prev = null;
+  for (const k of days) {
+    const x = new Date(k + 'T12:00');
+    run = prev && Math.round((x - prev) / 864e5) === 1 ? run + 1 : 1;
+    best = Math.max(best, run); prev = x;
+  }
+  return { cur, best, total: days.length };
+}
+
+let logRun = 0;
+async function renderLog() {
+  const run = ++logRun, s = streaks();
+  $('cur').textContent = s.cur; $('best').textContent = s.best; $('total').textContent = s.total;
+  $('streak').innerHTML = s.cur ? `<b>${s.cur}</b> day${s.cur > 1 ? 's' : ''} in a row` : 'Day one starts whenever you like';
+  $('empty').hidden = s.total > 0;
+  const t = today(), cells = [];
+  for (let i = 27; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const k = ymd(d), e = store.log[k];
+    cells.push(`<button class="cell${e ? ' on' : ''}${k === t ? ' today' : ''}" ${e ? `data-day="${k}" aria-label="Drawing from ${k}"` : `tabindex="-1" aria-label="${k}, nothing yet"`}><span>${d.getDate()}</span>${e ? `<em>${esc(e.subject || 'doodle')}</em>` : ''}</button>`);
+  }
+  $('grid').innerHTML = cells.join('');
+  for (const c of $('grid').querySelectorAll('[data-day]')) {
+    const src = (await get('mine:' + c.dataset.day)) || (await get('ref:' + c.dataset.day));
+    if (run !== logRun) return;
+    if (src) { const im = new Image(); im.src = src; im.alt = ''; c.append(im); }
+  }
+}
+
+async function addPic(kind, src) {
+  const f = src.files && src.files[0];
+  if ('value' in src) src.value = '';
+  if (!f || !f.type.startsWith('image/')) return;
+  try { await put(kind + ':' + today(), await shrink(f)); } catch { return; }
+  render();
+}
+
+function fresh(cat) {
+  if (cat) state.cat = cat;
+  let i, n = 0;
+  do { i = pickIdx((Math.random() * 2 ** 32) >>> 0); } while (i === state.idx && n++ < 10);
+  state.idx = i; state.fresh = true;
+  render(); snap();
+}
+
+function toggleDone() {
+  const t = today();
+  if (store.log[t]) delete store.log[t];
+  else store.log[t] = { subject: subject()[1] };
+  save(); render();
+}
+
+function tick() {
+  const left = Math.max(0, end - Date.now()), m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
+  $('clock').textContent = `${m}:${String(s).padStart(2, '0')}`;
+  if (!left) { clearInterval(timer); $('msg').textContent = "Time's up. Finish the line you're on, then tap below."; }
+}
+async function openFocus() {
+  state.mins = $('mins').value;
+  const ref = await get('ref:' + today()), s = subject()[1];
+  $('stage').innerHTML = ref ? `<img src="${ref}" alt="${esc(s)}">` : `<div class="subj">${esc(s)}</div>`;
+  $('focus').hidden = false;
+  $('msg').textContent = 'Phone down between glances. Wobbly lines are part of the charm.';
+  end = Date.now() + state.mins * 60000;
+  clearInterval(timer); timer = setInterval(tick, 500); tick();
+  try { lock = await navigator.wakeLock?.request('screen'); } catch {}
+}
+function closeFocus() {
+  $('focus').hidden = true; clearInterval(timer);
+  try { lock?.release(); } catch {}
+  lock = null;
+}
+
+async function showDay(k) {
+  const e = store.log[k], mine = await get('mine:' + k), ref = await get('ref:' + k);
+  $('dlgTitle').textContent = `${e.subject || 'Doodle'}, ${new Date(k + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+  $('pair').innerHTML = [[mine, 'Your page'], [ref, 'The sketch you copied']].filter(x => x[0])
+    .map(([src, cap]) => `<figure><img src="${src}" alt="${cap}"><figcaption>${cap}</figcaption></figure>`).join('')
+    || '<p class="msg">No pictures were added that day.</p>';
+  $('dlg').hidden = false;
+}
+
+const snap = () => window.claude?.hot?.snapshot?.(() => state);
+
+for (const c of document.querySelectorAll('[data-cat]')) c.addEventListener('click', () => fresh(c.dataset.cat));
+for (const c of document.querySelectorAll('[data-style]')) c.addEventListener('click', () => { state.style = c.dataset.style; render(); snap(); });
+$('again').addEventListener('click', () => fresh());
+$('addRef').addEventListener('change', e => addPic('ref', e.target));
+$('addMine').addEventListener('change', e => addPic('mine', e.target));
+$('done').addEventListener('click', toggleDone);
+$('fdone').addEventListener('click', () => { if (!store.log[today()]) toggleDone(); closeFocus(); });
+$('go').addEventListener('click', openFocus);
+$('close').addEventListener('click', closeFocus);
+$('dlgClose').addEventListener('click', () => { $('dlg').hidden = true; });
+$('mins').addEventListener('change', () => { state.mins = $('mins').value; snap(); });
+$('grid').addEventListener('click', e => { const c = e.target.closest('[data-day]'); if (c) showDay(c.dataset.day); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { closeFocus(); $('dlg').hidden = true; } });
+const paper = $('paper');
+paper.addEventListener('dragover', e => { e.preventDefault(); paper.classList.add('drag'); });
+paper.addEventListener('dragleave', () => paper.classList.remove('drag'));
+paper.addEventListener('drop', e => { e.preventDefault(); paper.classList.remove('drag'); addPic('ref', e.dataTransfer); });
+addEventListener('paste', e => {
+  const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  if (f) addPic('ref', { files: [f] });
+});
+
+function start(data) {
+  const t = today();
+  let c = data && data.date ? data : null;
+  if (!c) { try { c = JSON.parse(localStorage.getItem(KEY + ':cur')); } catch {} }
+  if (c && c.date === t && typeof c.idx === 'number') Object.assign(state, c);
+  else {
+    if (c && c.style) state.style = c.style;
+    state.date = t; state.fresh = false; state.cat = 'any'; state.idx = pickIdx(hash('subject' + t));
+  }
+  render(); snap();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
